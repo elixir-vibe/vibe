@@ -20,7 +20,9 @@ defmodule Vibe.Tool.Builtin.Edit do
     name: "edit",
     description:
       "Edit a text file with exact replacements. Returns a line-numbered diff. Use for precise multi-location file edits.",
-    schema: @schema
+    schema: Jido.Joi.from!(Vibe.Tool.Builtin.JSONSpecAdapter, @schema)
+
+  def json_schema, do: @schema
 
   @impl true
   def run(params, context) do

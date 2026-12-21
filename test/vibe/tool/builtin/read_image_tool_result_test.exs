@@ -29,10 +29,13 @@ defmodule Vibe.Tool.Builtin.ReadImageToolResultTest do
 
       assert image.url == "data:image/png;base64,#{Base.encode64(png)}"
 
-      formatted = Jido.AI.Turn.format_tool_result_content({:ok, result})
+      assert {:ok, %ReqLLM.ToolResult{content: formatted}} =
+               Vibe.Tool.Builtin.Read.run(%{"path" => Path.join(dir, "tiny.png")}, %{
+                 vibe_stream_id: "test",
+                 jido_tool_call_id: "read-1"
+               })
 
       assert [
-               %ContentPart{type: :text},
                %ContentPart{type: :text},
                %ContentPart{type: :image_url} = formatted_image
              ] = formatted

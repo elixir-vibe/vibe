@@ -71,6 +71,9 @@ defmodule Vibe.Web.SessionLive do
     end
 
     :ok
+  catch
+    # A stopped session has already discarded its subscribers.
+    :exit, {:noproc, {GenServer, :call, [_, {:detach, _}, _]}} -> :ok
   end
 
   @impl true

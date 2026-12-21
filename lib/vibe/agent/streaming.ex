@@ -24,6 +24,21 @@ defmodule Vibe.Agent.Streaming do
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
+  # Requests can overlap while the server waits to admit another Turn.
+  # A rejected request must never unregister the active stream.
+  def with_request(opts, fun) do
+    key = Ecto.UUID.generate()
+    Registry.put_callbacks(key, callbacks(opts))
+
+    try do
+      fun.(key)
+    after
+      Registry.delete_callbacks(key)
+      Registry.delete_runtime_delta_calls(key)
+      GenServer.call(__MODULE__, {:clear_request, key})
+    end
+  end
+
   @doc """
   Registers stream callbacks for a running Jido agent process.
 
@@ -49,7 +64,8 @@ defmodule Vibe.Agent.Streaming do
   end
 
   defp callback_agent_id(agent_pid) do
-    with {:ok, status} <- Jido.AgentServer.status(agent_pid), do: {:ok, status.agent_id}
+    with %Jido.AgentServer.Status{} = status <- Jido.AgentServer.status(agent_pid),
+         do: {:ok, status.agent_address.id}
   end
 
   defp store_callbacks(agent_id, callbacks) do
@@ -62,9 +78,9 @@ defmodule Vibe.Agent.Streaming do
   @spec unregister(pid()) :: :ok
   def unregister(agent_pid) when is_pid(agent_pid) do
     with true <- Process.alive?(agent_pid),
-         {:ok, status} <- safe_status(agent_pid) do
-      Registry.delete_callbacks(status.agent_id)
-      Registry.delete_runtime_delta_calls(status.agent_id)
+         %Jido.AgentServer.Status{} = status <- safe_status(agent_pid) do
+      Registry.delete_callbacks(status.agent_address.id)
+      Registry.delete_runtime_delta_calls(status.agent_address.id)
     end
 
     :ok
@@ -125,6 +141,15 @@ defmodule Vibe.Agent.Streaming do
   end
 
   @impl true
+  def handle_call({:clear_request, key}, _from, state) do
+    state =
+      Map.update!(state, @runtime_order_key, fn calls ->
+        Map.reject(calls, fn {{id, _}, _} -> id == key end)
+      end)
+
+    {:reply, :ok, state}
+  end
+
   def handle_call({:runtime_delta, agent_id, call_id, nil, data}, _from, state) do
     Registry.mark_runtime_delta_call(agent_id, call_id)
     dispatch_chunk(agent_id, data)

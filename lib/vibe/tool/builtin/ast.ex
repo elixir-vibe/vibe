@@ -34,7 +34,9 @@ defmodule Vibe.Tool.Builtin.AST do
     name: "ast",
     description:
       "Structural Elixir search/replace/diff via ExAST. Use search_many for multiple patterns over the same files.",
-    schema: @schema
+    schema: Jido.Joi.from!(Vibe.Tool.Builtin.JSONSpecAdapter, @schema)
+
+  def json_schema, do: @schema
 
   @impl true
   def run(params, context) do

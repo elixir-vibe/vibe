@@ -1,8 +1,6 @@
 defmodule Vibe.AgentTest do
   use ExUnit.Case, async: false
 
-  @practical_iteration_floor 1_000_000
-
   setup do
     session_dir =
       Path.join(
@@ -25,8 +23,8 @@ defmodule Vibe.AgentTest do
     {:ok, session_dir: session_dir}
   end
 
-  test "coding agent has a practically unbounded iteration ceiling" do
-    assert Vibe.Agent.Coding.strategy_opts()[:max_iterations] >= @practical_iteration_floor
+  test "coding agent uses the maximum supported ReAct turn limits" do
+    assert %{model_calls: 64, tool_rounds: 32, tool_calls: 64} = Vibe.Agent.Coding.limits()
   end
 
   test "sessions are optional and attached to the pid" do

@@ -13,7 +13,9 @@ defmodule Vibe.Tool.Builtin.Write do
   use Jido.Action,
     name: "write",
     description: "Create or overwrite a text file. Returns a line-numbered diff of the write.",
-    schema: @schema
+    schema: Jido.Joi.from!(Vibe.Tool.Builtin.JSONSpecAdapter, @schema)
+
+  def json_schema, do: @schema
 
   @impl true
   def run(params, context) do

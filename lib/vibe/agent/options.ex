@@ -51,17 +51,6 @@ defmodule Vibe.Agent.Options do
   defp non_empty(""), do: nil
   defp non_empty(text), do: text
 
-  @spec configure_model_alias(keyword()) :: :ok
-  def configure_model_alias(opts) do
-    current = Application.get_env(:jido_ai, :model_aliases, %{})
-
-    Application.put_env(
-      :jido_ai,
-      :model_aliases,
-      Map.put(current, :vibe, Vibe.Model.Selection.resolve(opts))
-    )
-  end
-
   @spec ensure_provider_credentials(keyword()) :: :ok | {:error, term()}
   def ensure_provider_credentials(opts) do
     opts

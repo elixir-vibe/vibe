@@ -11,7 +11,7 @@ defmodule Vibe.Terminal.Markdown do
   @type stream_state :: MDEx.Document.t()
 
   @spec new_stream() :: stream_state()
-  def new_stream, do: MDEx.new([{:streaming, true} | @mdex_options])
+  def new_stream, do: MDEx.new(@mdex_options)
 
   @spec put_chunk(stream_state(), String.t()) :: stream_state()
   def put_chunk(document, chunk), do: MDEx.Document.put_markdown(document, chunk)
@@ -183,7 +183,6 @@ defmodule Vibe.Terminal.Markdown do
   defp complex_list_item?(_nodes), do: true
 
   defp table([], _width, _theme, _opts), do: []
-  defp table([_row], _width, _theme, _opts), do: []
 
   defp table(rows, width, theme, opts) do
     cells = Enum.map(rows, &table_row(&1, theme))

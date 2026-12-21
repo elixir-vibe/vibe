@@ -33,7 +33,9 @@ defmodule Vibe.Tool.Builtin.LSP do
     name: "lsp",
     description:
       "Ask Expert LSP for diagnostics, definitions, references, hover, symbols, and code actions.",
-    schema: @schema
+    schema: Jido.Joi.from!(Vibe.Tool.Builtin.JSONSpecAdapter, @schema)
+
+  def json_schema, do: @schema
 
   @impl true
   def run(params, context) do

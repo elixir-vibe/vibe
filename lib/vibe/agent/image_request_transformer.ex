@@ -1,12 +1,9 @@
 defmodule Vibe.Agent.ImageRequestTransformer do
   @moduledoc "Injects image tool outputs as multimodal follow-up user content."
 
-  @behaviour Jido.AI.Reasoning.ReAct.RequestTransformer
-
   alias ReqLLM.Message.ContentPart
   alias Vibe.Model.Content
 
-  @impl true
   def transform_request(%{messages: messages} = _request, _state, _config, runtime_context)
       when is_list(messages) do
     messages =
