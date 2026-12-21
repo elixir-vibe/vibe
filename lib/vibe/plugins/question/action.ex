@@ -24,7 +24,9 @@ defmodule Vibe.Plugins.Question.Action do
     name: "question",
     description:
       "Ask the user a question and let them pick from options. Use when you need user input to proceed.",
-    schema: @schema
+    schema: Jido.Joi.from!(Vibe.Tool.Builtin.JSONSpecAdapter, @schema)
+
+  def json_schema, do: @schema
 
   @impl true
   def run(params, context) do

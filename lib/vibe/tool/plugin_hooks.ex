@@ -6,17 +6,43 @@ defmodule Vibe.Tool.PluginHooks do
   @spec run(atom(), term(), term(), (term() -> AdapterResult.raw_result())) ::
           AdapterResult.tool_result()
   def run(name, params, context, fun) when is_atom(name) and is_function(fun, 1) do
-    AdapterResult.run(fn ->
-      if is_map(params) do
-        with {:ok, params} <- prepare_call(name, params, context) do
-          params
-          |> fun.()
-          |> apply_result_hook(name, context)
+    id = if is_map(context), do: context[:vibe_stream_id]
+    fields = if id, do: [id: context[:jido_tool_call_id], name: to_string(name), args: params]
+    if id, do: Vibe.Agent.Streaming.dispatch_tool_started(id, Vibe.Tool.Event.started(fields))
+
+    result =
+      AdapterResult.run(fn ->
+        if is_map(params) do
+          with {:ok, params} <- prepare_call(name, params, context) do
+            params
+            |> fun.()
+            |> apply_result_hook(name, context)
+          end
+        else
+          fun.(params)
         end
-      else
-        fun.(params)
-      end
-    end)
+      end)
+
+    if id do
+      output = result |> Vibe.Tool.Event.normalize_result() |> Vibe.Tool.Output.normalize()
+
+      Vibe.Agent.Streaming.dispatch_tool_finished(
+        id,
+        Vibe.Tool.Event.finished([output: output] ++ fields)
+      )
+    end
+
+    case {id, result} do
+      {id, {:ok, %{__content_parts__: [_ | _] = parts} = value}} when is_binary(id) ->
+        {:ok,
+         %ReqLLM.ToolResult{
+           content: parts,
+           output: Map.drop(value, [:__content_parts__, :image, :parts])
+         }}
+
+      _ ->
+        result
+    end
   end
 
   defp prepare_call(name, params, context) do

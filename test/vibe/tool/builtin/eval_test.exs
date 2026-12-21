@@ -5,11 +5,11 @@ defmodule Vibe.Tool.Builtin.EvalTest do
     assert Vibe.Tool.Builtin.Eval.default_timeout_ms() == 86_400_000
   end
 
-  test "schema uses JSONSpec directly" do
-    assert %{code: "1 + 1"} =
-             JSONSpec.atomize(Vibe.Tool.Builtin.Eval.schema(), %{"code" => "1 + 1"})
-
-    assert %{code: "1 + 1"} = JSONSpec.atomize(Vibe.Tool.Builtin.Eval.schema(), %{code: "1 + 1"})
+  test "JSONSpec and Joi accept the same input keys" do
+    for input <- [%{"code" => "1 + 1"}, %{code: "1 + 1"}] do
+      assert %{code: "1 + 1"} = JSONSpec.atomize(Vibe.Tool.Builtin.Eval.json_schema(), input)
+      assert {:ok, %{code: "1 + 1"}} = Jido.Joi.parse(Vibe.Tool.Builtin.Eval.schema(), input)
+    end
   end
 
   test "uses session id from tool context for stateful eval" do

@@ -18,7 +18,9 @@ defmodule Vibe.Tool.Builtin.Eval do
     name: "eval",
     description:
       "Evaluate Elixir code inside Vibe's BEAM runtime. Prefer this for OTP introspection, profiling, docs, and helper modules.",
-    schema: @schema
+    schema: Jido.Joi.from!(Vibe.Tool.Builtin.JSONSpecAdapter, @schema)
+
+  def json_schema, do: @schema
 
   @doc """
   Returns the eval action timeout ceiling used when params omit `:timeout`.

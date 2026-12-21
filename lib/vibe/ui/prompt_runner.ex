@@ -13,7 +13,7 @@ defmodule Vibe.UI.PromptRunner do
   def cancel(active_agent, prompt_task) do
     if is_pid(active_agent) and Process.alive?(active_agent) do
       _ = Vibe.Agent.Coding.cancel(active_agent, reason: :user_cancelled)
-      GenServer.stop(active_agent, :normal, 100)
+      Jido.stop_agent(Vibe.Agent.Jido, active_agent)
     end
 
     if is_pid(prompt_task) and Process.alive?(prompt_task) do
@@ -53,11 +53,10 @@ defmodule Vibe.UI.PromptRunner do
       notify_stream_owner(opts[:stream_owner], agent)
 
       try do
-        # Match the coding agent's one-day tool ceiling so long installs or test
-        # suites fail at the command/eval layer, not at the outer prompt await.
+        # This is the outer UI timeout. The ReAct Turn has a shorter time limit.
         Vibe.ask(agent, text, Keyword.put_new(ask_opts, :timeout, @default_prompt_timeout_ms))
       after
-        if Process.alive?(agent), do: GenServer.stop(agent)
+        if Process.alive?(agent), do: Jido.stop_agent(Vibe.Agent.Jido, agent)
       end
     end
   end

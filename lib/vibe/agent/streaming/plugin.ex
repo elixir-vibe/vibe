@@ -1,31 +1,54 @@
 defmodule Vibe.Agent.Streaming.Plugin do
   @moduledoc """
-  Jido plugin that translates runtime and tool signals into Vibe stream callbacks.
+  Per-request receiver for Jido v3 model streams. The tool hooks use the
+  same registration key. Legacy handlers also accept recorded v2 signals.
 
   ReAct runtime delta events are preferred over derived `ai.llm.delta` signals
   because runtime events include sequence metadata. Tool lifecycle signals are
   converted into `Vibe.Tool.Event` values for the TUI/session reducer.
   """
 
-  use Jido.Plugin,
-    name: "vibe_streaming",
-    state_key: :vibe_streaming,
-    actions: [],
-    signal_patterns: [
-      "ai.react.worker.event",
-      "ai.react.runtime_event",
-      "ai.llm.delta",
-      "ai.tool.params",
-      "ai.tool.started",
-      "ai.tool.result"
-    ]
+  use GenServer
+  alias Vibe.Agent.Streaming
+  def start_link(id), do: GenServer.start_link(__MODULE__, id)
+  @impl true
+  def init(id), do: {:ok, %{agent: %{id: id}}}
+
+  @impl true
+  def handle_call({:signal, signal}, _, context) do
+    handle_signal(signal, context)
+    {:reply, :ok, context}
+  end
 
   alias ReqLLM.StreamChunk
   alias Vibe.Tool.Event, as: ToolEvent
 
   require Vibe.Debug
 
-  @impl true
+  def handle_signal(%{type: "jido.ai.model.stream.chunk", data: data}, %{agent: %{id: id}}) do
+    chunk = struct!(StreamChunk, data.chunk)
+
+    metadata =
+      Map.merge(chunk.metadata || %{}, %{runtime_seq: data.sequence, call_id: data.stream_id})
+
+    Streaming.dispatch_runtime_delta(id, data.stream_id, %{chunk | metadata: metadata})
+
+    if chunk.type == :tool_call do
+      Streaming.dispatch_tool_preparing(
+        id,
+        ToolEvent.preparing(id: metadata[:id], name: chunk.name, args: chunk.arguments)
+      )
+    end
+
+    {:ok, :continue}
+  end
+
+  def handle_signal(%{type: type, data: data}, %{agent: %{id: id}})
+      when type in ["jido.ai.model.stream.completed", "jido.ai.model.stream.failed"] do
+    Streaming.finish_runtime_call(id, data.stream_id)
+    {:ok, :continue}
+  end
+
   def handle_signal(
         %{type: type, data: %{event: event}},
         %{agent: %{id: agent_id}}

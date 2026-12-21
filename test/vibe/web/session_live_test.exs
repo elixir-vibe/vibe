@@ -9,6 +9,13 @@ defmodule Vibe.Web.SessionLiveTest do
     :ok
   end
 
+  test "a connected view can close after its session has stopped" do
+    {session, ref} = spawn_monitor(fn -> :ok end)
+    assert_receive {:DOWN, ^ref, :process, ^session, :normal}
+    socket = %Phoenix.LiveView.Socket{transport_pid: self(), assigns: %{session: session}}
+    assert :ok = Vibe.Web.SessionLive.terminate(:shutdown, socket)
+  end
+
   test "starts and renders a session" do
     conn = authenticated_conn() |> get("/sessions/web-live-session")
 

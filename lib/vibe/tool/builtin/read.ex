@@ -29,7 +29,9 @@ defmodule Vibe.Tool.Builtin.Read do
     name: "read",
     description:
       "Read a file from the project. Supports text files and images (png, jpg, gif, webp). Text returns content with line and truncation metadata; images return text and image parts.",
-    schema: @schema
+    schema: Jido.Joi.from!(Vibe.Tool.Builtin.JSONSpecAdapter, @schema)
+
+  def json_schema, do: @schema
 
   @impl true
   def run(params, context) do
